@@ -10,7 +10,9 @@ A text adventure in plain Python, made for the CYSE 130 final project.
 
 ## How to run
 
-You need Python 3.9 or newer. There is nothing to install.
+**In the browser:** https://the-last-shift-theta.vercel.app
+
+**In the terminal:** you need Python 3.9 or newer. There is nothing to install.
 
 ```
 python main.py
@@ -118,4 +120,5 @@ Signatures use HMAC, which is SHA-256 mixed with a secret key. With plain SHA-25
 | `content/` | The story as dictionaries, and the characters |
 | `systems/` | Inventory and challenges |
 | `security/` | The Cyber Pack |
+| `web/` | Runs the same Python files in the browser, using Pyodide |
 | `tests/` | Plays the game to every ending, and 200 times with random input |
