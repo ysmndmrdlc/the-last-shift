@@ -1,0 +1,53 @@
+:root {
+  --back: #0c1014; --panel: #141a20; --edge: #2a343d; --text: #dfe6ea; --dim: #8fa0ab;
+  --red: #ff7a70; --green: #7fd99a; --yellow: #e6bd5c; --magenta: #cfa6f5; --cyan: #7cc4ee;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; height: 100dvh; display: flex; flex-direction: column;
+  background: var(--back); color: var(--text);
+  font: 15px/1.55 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+header, main, form { width: 100%; max-width: 54rem; margin: 0 auto; padding: .75rem 1.25rem; }
+header { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: space-between; }
+h1 { font-size: 1rem; margin: 0; color: var(--red); }
+h2 { font-size: 1rem; margin: 0; }
+nav { display: flex; flex-wrap: wrap; gap: .4rem; }
+button, select, input, textarea { font: inherit; color: inherit; }
+button, select {
+  background: var(--panel); border: 1px solid var(--edge); border-radius: 6px;
+  padding: .35rem .7rem; cursor: pointer;
+}
+button:hover:enabled { border-color: var(--dim); }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+
+main { position: relative; flex: 1; overflow: auto; overflow-wrap: anywhere; }
+.row { white-space: pre-wrap; min-height: 1.55em; }
+.map, .title { white-space: pre; overflow-x: auto; overflow-y: hidden; }
+.title { overflow-x: hidden; }
+.choice {
+  display: block; width: 100%; text-align: left; margin: .3rem 0; padding: .5rem .8rem;
+}
+.typed { color: var(--yellow); margin-top: .5rem; }
+.c31 { color: var(--red); } .c32 { color: var(--green); } .c33 { color: var(--yellow); }
+.c35 { color: var(--magenta); } .c36 { color: var(--cyan); } .c2 { color: var(--dim); }
+.c1 { font-weight: 700; }
+
+form { display: flex; gap: .6rem; align-items: center; border-top: 1px solid var(--edge); }
+form input { flex: 1; min-width: 0; font-size: 16px; background: none; border: 0; padding: .5rem 0; outline: 0; }
+form input:focus-visible { outline: 0; }
+form:focus-within { border-color: var(--cyan); }
+
+dialog {
+  width: min(60rem, 94vw); background: var(--panel); color: var(--text);
+  border: 1px solid var(--edge); border-radius: 10px; padding: 1.25rem;
+}
+dialog::backdrop { background: rgb(0 0 0 / .6); }
+dialog p { color: var(--dim); }
+textarea {
+  display: block; width: 100%; height: 50vh; margin: .75rem 0; padding: .75rem; resize: vertical;
+  background: var(--back); border: 1px solid var(--edge); border-radius: 6px; font-size: 13px; white-space: pre;
+}
+.actions { display: flex; justify-content: flex-end; gap: .5rem; }
