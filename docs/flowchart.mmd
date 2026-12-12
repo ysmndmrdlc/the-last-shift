@@ -1,0 +1,36 @@
+flowchart TD
+    start(["02:00 The screens turn red"]) --> choice{"Where do you go first?"}
+    choice -->|"PATH 1: find the guard"| office["Security Office<br/>Sgt. Cole: Keycard"]
+    choice -->|"PATH 2: get to a terminal"| server["Server Room<br/>Theo Park: confession"]
+    choice -->|"PATH 3: follow the voice"| lab["Research Lab<br/>Dr. Okafor: Shutdown Token"]
+
+    control["Control Room (open to every path)<br/>Puzzle: phishing email<br/>Flashlight, Coffee"]
+    office -->|Keycard| archive["Archive<br/>Puzzle: coded safe<br/>Evidence Drive"]
+    archive --> bay{"Loading Bay<br/>Which road?"}
+
+    server --> logs["Puzzles: login history,<br/>then password hash"]
+    logs --> core{"WARDEN's Core"}
+    lab -->|Shutdown Token| core
+    archive -->|Evidence Drive| core
+    control -->|How they got in| core
+
+    lab --> hall["Turbine Hall<br/>Rosa Vega: Valve Wheel, Crowbar"]
+    control -->|Flashlight| tunnel
+    hall --> tunnel["Maintenance Tunnel<br/>Pike: fight him or show the evidence"]
+    tunnel --> spill["Spillway Chamber<br/>Puzzle: three valves"]
+
+    bay -->|With evidence| e1(["THE LONG HORN"])
+    bay -->|Drive away| e2(["THE OTHER ROAD"])
+    core -->|Insert the token| e3(["CLEAN SHUTDOWN"])
+    core -->|All proof + unedited audit log| e4(["THE WITNESS"])
+    spill -->|Exact pressure| e5(["BY HAND"])
+
+    anywhere["Anywhere in the building"] -->|The clock reaches 06:00| e6(["06:00"])
+    anywhere -->|Health reaches 0| e7(["SHIFT OVER"])
+
+    classDef good fill:#d7f0e3,stroke:#1f7a4d,color:#0c3320
+    classDef bad fill:#f8dcd8,stroke:#a63a2b,color:#4a140d
+    classDef pick fill:#fdf0c9,stroke:#a87b11,color:#3f2e04
+    class e1,e3,e4,e5 good
+    class e2,e6,e7 bad
+    class choice,bay,core pick
