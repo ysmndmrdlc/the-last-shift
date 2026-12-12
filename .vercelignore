@@ -1,0 +1,8 @@
+.git
+.github
+docs
+tests
+README.md
+audit_log.txt
+savegame.json
+.game_key

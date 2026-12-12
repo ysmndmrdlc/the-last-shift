@@ -132,6 +132,10 @@ class StoryTests(unittest.TestCase):
         self.assertIn("audit_log.txt has been changed", screen)
         self.assertFalse(game.audit.happened("GAME_END", "Ending=witness"))
 
+    def test_menu_comes_back_after_a_shortcut(self):
+        screen = play(new_game(), ["=m", "=q"])
+        self.assertEqual(screen.count("1. Find the guard"), 2)
+
     def test_random_input_never_crashes(self):
         junk = ["", "0", "-1", "99", "hello", "9" * 5000, "\x1b[31m", "²", "hash x", "leave",
                 "i", "m", "j", "s", "h"]

@@ -5,3 +5,4 @@ __pycache__/
 audit_log.txt
 savegame.json
 .game_key
+.vercel
