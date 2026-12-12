@@ -23,8 +23,11 @@ class Game:
 
     # ---- input
 
-    def ask(self, prompt):
-        """Read cleaned input. The one-letter shortcuts work at every prompt."""
+    def ask(self, prompt, options=()):
+        """Read cleaned input. The one-letter shortcuts work at every prompt.
+
+        Any options are printed again after a shortcut, so the menu stays in view.
+        """
         shortcuts = {"i": self.show_inventory, "m": self.show_map, "j": self.show_journal,
                      "s": self.save, "h": self.show_help, "q": self.quit}
         while True:
@@ -32,14 +35,18 @@ class Game:
             if self.state is None or text.lower() not in shortcuts:
                 return text
             shortcuts[text.lower()]()
+            self.show_options(options)
+
+    def show_options(self, options):
+        for number, option in enumerate(options, start=1):
+            line(f"  {number}. {option}")
 
     def choose(self, question, options):
         """Show a numbered menu until the answer is valid. Returns the list index."""
         while True:
             line(question, "bold")
-            for number, option in enumerate(options, start=1):
-                line(f"  {number}. {option}")
-            answer = self.ask(f"Enter a number (1-{len(options)}): ")
+            self.show_options(options)
+            answer = self.ask(f"Enter a number (1-{len(options)}): ", options)
             print()
             number = parse_choice(answer, len(options))
             if number:
