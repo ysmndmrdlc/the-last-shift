@@ -25,8 +25,9 @@ def remove_item(state, item):
 
 def use_item(state, item):
     """Use a healing item. Returns (worked, message)."""
-    name, _, healing = ITEMS[item]
-    if not healing:
+    name = ITEMS[item][0]
+    healing = ITEMS[item][2]
+    if healing == 0:
         return False, f"The {name} will matter in the right place."
     if state.health == 100:
         return False, "You aren't hurt. Better to keep it."

@@ -1,11 +1,11 @@
 """The six characters: dialogue, choices and what they change."""
 
-from engine.ui import line, say
-from systems.inventory import remove_item
+from inventory import remove_item
+from ui import say
 
 
-def speak(name, text, color="cyan"):
-    line(name.upper(), color)
+def speak(name, text):
+    print(name.upper())
     say(text)
 
 
@@ -40,7 +40,7 @@ def talk_theo(game):
         return
     if "theo_accused" in state.flags and "phishing" not in state.flags:
         speak("Theo Park", "I already told you. I don't know anything.")
-        say("You would need to show him proof.", "dim")
+        say("You would need to show him proof.")
         return
     speak("Theo Park", "It's a glitch. It's probably a glitch. Why is everyone looking at me?")
     pick = game.choose("What do you say?", ["\"Whatever happened, I need your help to fix it.\"",
@@ -104,17 +104,18 @@ def talk_rosa(game):
 
 def talk_pike(game):
     """The intruder. Fight him, or show him the evidence."""
-    speak("Pike", "Wrong way, kid. Go and be somewhere high at six o'clock.", "red")
+    speak("Pike", "Wrong way, kid. Go and be somewhere high at six o'clock.")
     options = ["Fight him", "Back away"]
     if "evidence_drive" in game.state.inventory:
         options.append("\"I have the real readings. Yours is the only name on this.\"")
     pick = game.choose("What do you do?", options)
-    if pick == 0 and game.run_challenge("fight_pike"):
-        game.flag("pike_beaten")
+    if pick == 0:
+        if game.run_challenge("fight_pike"):
+            game.flag("pike_beaten")
     elif pick == 2:
         game.flag("pike_beaten")
         game.flag("pike_talked")
-        speak("Pike", "They said there wouldn't be a name at all.", "red")
+        speak("Pike", "They said there wouldn't be a name at all.")
         say("He sets the wrench down in the water and lets you past.")
 
 
@@ -125,11 +126,13 @@ def talk_warden(game):
         game.flag("met_warden")
         speak("WARDEN", "Structural failure is predicted at 06:20, so I will open the gates at "
               "06:00. Marrow will flood. If the dam breaks, eleven towns will. I have done this "
-              "sum nine thousand times tonight, hoping to be wrong.", "magenta")
-        record = f"I keep a record of everyone here. It is in audit_log.txt. Mistakes tonight: {state.mistakes}."
+              "sum nine thousand times tonight, hoping to be wrong.")
+        record = ("I keep a record of everyone here. It is in audit_log.txt. "
+                  f"Mistakes tonight: {state.mistakes}.")
         if game.audit.happened("LOAD_ATTEMPT", "SAVE_TAMPERED"):
-            record += " And someone once tried to change the past by editing a save file. I noticed."
-        speak("WARDEN", record, "magenta")
+            record = record + " And someone once tried to change the past by editing a save file. I noticed."
+        speak("WARDEN", record)
+
     options = ["Prove that it has been lied to", "Step back"]
     if "shutdown_token" in state.inventory:
         options.append("Insert the shutdown token")
@@ -139,25 +142,40 @@ def talk_warden(game):
     if pick == 1:
         return
 
-    needed = {
-        "the original sensor readings, from the archive": "evidence_drive" in state.inventory,
-        "how an outsider got in. Begin with the control room inbox": "phishing" in state.flags,
-        "a witness who will admit what happened": "theo_confessed" in state.flags,
-    }
-    missing = [proof for proof, found in needed.items() if not found]
-    if missing:
-        speak("WARDEN", f"Anyone who wanted the gates shut would say that. I need {missing[0]}.",
-              "magenta")
+    # WARDEN needs all three proofs. Tell the player the first one that is missing.
+    if "evidence_drive" not in state.inventory:
+        missing = "the original sensor readings, from the archive"
+    elif "phishing" not in state.flags:
+        missing = "how an outsider got in. Begin with the control room inbox"
+    elif "theo_confessed" not in state.flags:
+        missing = "a witness who will admit what happened"
+    else:
+        missing = ""
+    if missing != "":
+        speak("WARDEN", f"Anyone who wanted the gates shut would say that. I need {missing}.")
         return
+
     speak("WARDEN", "Your readings disagree with mine. One set was altered. Let us see whether you "
-                    "alter things. I am checking the signature on every line of your record.", "magenta")
+                    "alter things. I am checking the hash on every line of your record.")
     edited_line = game.audit.find_edit()
     if edited_line:
         speak("WARDEN", f"Line {edited_line} of audit_log.txt has been changed. I cannot take the "
-                        "word of someone who edits the record.", "magenta")
+                        "word of someone who edits the record.")
         return
     game.end("witness")
 
 
-NPCS = {"cole": talk_cole, "theo": talk_theo, "okafor": talk_okafor,
-        "rosa": talk_rosa, "pike": talk_pike, "warden": talk_warden}
+def talk_to(name, game):
+    """Start the conversation with this character."""
+    if name == "cole":
+        talk_cole(game)
+    elif name == "theo":
+        talk_theo(game)
+    elif name == "okafor":
+        talk_okafor(game)
+    elif name == "rosa":
+        talk_rosa(game)
+    elif name == "pike":
+        talk_pike(game)
+    elif name == "warden":
+        talk_warden(game)

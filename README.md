@@ -1,124 +1,42 @@
-# The Last Shift
+# The Last Shift (basic version)
 
 **02:00. Every screen at Hollow Creek Dam turns red.** WARDEN, the AI that runs the dam, will open the gates at 06:00. A town is asleep below. You are the night-shift security intern, and you have four hours.
 
-A text adventure in plain Python, made for the CYSE 130 final project.
-
-![The login history puzzle](docs/screenshot.png)
-
-**Team:** Yasemin Demirdalic (individual project)
+A text adventure in plain Python. This version is written using only the topics from CYSE 130 (Fall 2026): variables, strings, lists, dictionaries, tuples, conditionals, loops, functions, modules, files, classes and exceptions.
 
 ## How to run
 
-**In the browser:** https://the-last-shift-theta.vercel.app
-
-**In the terminal:** you need Python 3.9 or newer. There is nothing to install.
+You need Python 3. There is nothing to install. Open a terminal in this folder and run:
 
 ```
 python main.py
 ```
 
-Use `python3 main.py` on a Mac. To run the tests: `python -m unittest`
+Use `python3 main.py` on a Mac. The game writes `savegame.json` and `audit_log.txt` in the folder you run it from.
 
 At any prompt during a game: `i` inventory, `m` map, `j` journal, `s` save, `h` help, `q` save and quit.
 
-## Features
-
-- 3 opening paths and 7 endings
-- 11 locations, 6 characters, 8 items and 6 challenges
-- A clock: moving, talking and mistakes use up the night
-- Puzzles that change every game
-- WARDEN checks your real `audit_log.txt` before it decides whether to trust you
-
-## Story paths
-
-| Path | First move | What it changes |
-|---|---|---|
-| Find the guard | Security Office | Sgt. Cole trusts you at once and gives you her keycard |
-| Get to a terminal | Server Room | You start beside Theo and the login history, the fastest way to WARDEN |
-| Follow the voice | Main Corridor | You reach Dr. Okafor before she is badly hurt |
-
-## Endings
-
-| Ending | How to reach it |
-|---|---|
-| The Witness | Prove to WARDEN that it was lied to |
-| Clean Shutdown | Use the shutdown token in the core |
-| By Hand | Lock the gates with the old valves |
-| The Long Horn | Drive to the town with the evidence |
-| The Other Road | Drive away |
-| 06:00 | Run out of time |
-| Shift Over | Run out of health |
-
-![Story flowchart](docs/flowchart.png)
-
-## Locations
-
-Control Room, Main Corridor, Security Office, Server Room, Archive, Research Lab, Turbine Hall, Maintenance Tunnel, Spillway Chamber, Loading Bay and WARDEN's Core.
-
-## Characters
-
-| Character | Where | What they do |
-|---|---|---|
-| Sgt. Dana Cole | Security Office | Gives the keycard once she trusts you |
-| Theo Park | Server Room | Confesses if you are kind, which is a password clue and a witness for WARDEN |
-| Dr. Imani Okafor | Research Lab | Gives the shutdown token |
-| Rosa Vega | Turbine Hall | Gives the valve wheel, and the crowbar if you ask about danger |
-| Pike | Maintenance Tunnel | Blocks the way: fight him or show him the evidence |
-| WARDEN | Core | Decides two of the endings |
-
-## Items
-
-| Item | Used for |
-|---|---|
-| Flashlight | Entering the tunnel, and blinding Pike once |
-| Cold Coffee | Restores 15 health |
-| Medkit | Restores 50 health, or treats Dr. Okafor |
-| Keycard | Opens the archive and the loading bay |
-| Crowbar | Opens the lab door, and doubles your strikes |
-| Valve Wheel | Turns the spillway valves |
-| Evidence Drive | Convinces Pike, WARDEN and the town |
-| Shutdown Token | Shuts WARDEN down |
-
-## Challenges
-
-Failing any challenge costs 10 minutes, and you can try again.
-
-| Challenge | Where | What you do | Success | Extra cost of failing |
-|---|---|---|---|---|
-| Phishing email | Control Room | Find the fake among four emails | Learn how the attacker got in | |
-| Login history | Server Room | Find the address that broke in | Unlocks the core login | |
-| Coded safe | Archive | Break a Caesar cipher | Evidence Drive | |
-| Password hash | Server Room | Match a hash to a word | Opens the core | |
-| Pike | Tunnel | Read his move and answer it | Opens the spillway | 20 health per wrong answer |
-| Valves | Spillway | Reach an exact pressure in six turns | By Hand ending | 15 health |
-
-## Cyber Pack
-
-**Input validation.** All input is cleaned, and menu choices are checked with `try/except`. An invalid answer shows a message and the menu again. Removing line breaks also stops a player from typing a fake log entry.
-
-**Audit log.** Events are written to `audit_log.txt` with a time, a type and a result:
-
-```
-2026-12-11 21:04:10 - CHALLENGE_ATTEMPT - Puzzle=log_analysis - SUCCESS | 5f0c…
-```
-
-The code at the end signs the line together with the code before it. Changing or deleting an earlier line breaks the chain, and the game can tell which line was touched.
-
-**Save and load with a tamper check.** The save is stored next to its signature. On loading, the signature is calculated again, and the save is rejected if they differ.
-
-Signatures use HMAC, which is SHA-256 mixed with a secret key. With plain SHA-256, someone could edit the save and simply calculate a new hash. The key is created on your computer in `.game_key`.
-
-**Limits.** Someone who can read `.game_key` can still forge a signature, and removing lines from the very end of the log is not detected. Fixing both would mean keeping the key and a copy of the log on another machine.
-
-## Code
+## Files
 
 | File | What it does |
 |---|---|
 | `main.py` | Starts the game |
-| `engine/` | Game loop, menus, game state and printing |
-| `content/` | The story as dictionaries, and the characters |
-| `systems/` | Inventory and challenges |
-| `security/` | The Cyber Pack |
-| `web/` | Runs the same Python files in the browser, using Pyodide |
-| `tests/` | Plays the game to every ending, and 200 times with random input |
+| `game_engine.py` | The main loop, menus, scenes and endings |
+| `state.py` | The `GameState` class: everything that gets saved |
+| `story.py` | All scenes, endings and texts, as dictionaries |
+| `npcs.py` | The six characters and their dialogue |
+| `challenges.py` | The six puzzles and the fight |
+| `inventory.py` | The eight items |
+| `security.py` | Input validation, hashing and the audit log |
+| `save_load.py` | Save and load with a tamper check |
+| `ui.py` | Printing helpers |
+
+## Cyber Pack
+
+1. **Input validation:** `parse_choice()` uses `try/except ValueError`, so letters or wrong numbers never crash the game. The player is asked again.
+2. **Audit log:** every important event is written to `audit_log.txt` with a timestamp. Each line ends with a SHA-256 hash of the line and the hash before it, so editing an old line is detected (main menu, "Check the audit log").
+3. **Save with tamper check:** the save file stores the game data and its SHA-256 hash. When loading, the hash is calculated again. If it doesn't match, the save is rejected as `SAVE_TAMPERED`.
+
+## Story
+
+3 opening paths, 7 endings, 11 locations, 6 characters, 8 items and 6 challenges.

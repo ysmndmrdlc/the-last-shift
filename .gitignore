@@ -1,8 +1,4 @@
 __pycache__/
-*.pyc
-.DS_Store
-# Created while playing
-audit_log.txt
 savegame.json
-.game_key
-.vercel
+audit_log.txt
+.DS_Store
