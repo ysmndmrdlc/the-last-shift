@@ -6,7 +6,9 @@ A text adventure in plain Python. This version is written using only the topics 
 
 ## How to run
 
-You need Python 3. There is nothing to install. Open a terminal in this folder and run:
+**In the browser:** https://the-last-shift-theta.vercel.app (the same Python files, run with Pyodide)
+
+**In the terminal:** you need Python 3. There is nothing to install. Open a terminal in this folder and run:
 
 ```
 python main.py
