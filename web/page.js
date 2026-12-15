@@ -6,14 +6,14 @@ const shared = new SharedArrayBuffer(4 * 1024 * 1024);
 const signal = new Int32Array(shared, 0, 2);
 const bytes = new Uint8Array(shared, 8);
 
-let files = JSON.parse(localStorage.getItem("last-shift-basic") || "{}");
+let files = JSON.parse(localStorage.getItem("last-shift-v3") || "{}");
 let edited = {};       // Files changed by the player since their last answer.
 let waiting = false;   // True while the game is waiting for an answer.
 let unfinished = "";   // Text printed without a line break yet.
 
 function remember(newFiles) {
   files = newFiles;
-  localStorage.setItem("last-shift-basic", JSON.stringify(files));
+  localStorage.setItem("last-shift-v3", JSON.stringify(files));
 }
 
 function addRow(text, color = "") {

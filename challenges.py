@@ -1,10 +1,10 @@
 """The six challenges.
 
-Each function returns True (solved), False (failed) or None (walked away).
+Each function returns "solved", "failed" or "left" (the player walked away).
 The engine logs the result and applies the time penalty for failing.
 
-Random answers are stored in game.state.puzzles the first time, so loading
-a save gives the same puzzle again.
+Random answers are stored in game.state the first time, so loading a save
+gives the same puzzle again.
 """
 
 import hashlib
@@ -30,7 +30,7 @@ def mix(items):
 
 EMAILS = [  # sender, subject, body. The first one (number 0) is the attack.
     ("support@hollowcreek-example.help", "Sensor update required tonight",
-     "Your licence ends in 1 hour. Sign in with your admin password to install the update. "
+     "Your licence ends in 1 hour. Sign in with your admin password to install the update. " +
      "Do not tell your supervisor."),
     ("hr@hollowcreek.example", "Holiday schedule",
      "The December rota is on the notice board. Nothing to click."),
@@ -42,36 +42,35 @@ EMAILS = [  # sender, subject, body. The first one (number 0) is the attack.
 
 
 def phishing(game):
-    puzzles = game.state.puzzles
-    if "phishing" not in puzzles:
-        puzzles["phishing"] = mix([0, 1, 2, 3])
-    order = puzzles["phishing"]
+    state = game.state
+    if len(state.email_order) == 0:
+        state.email_order = mix([0, 1, 2, 3])
 
     say("Four messages arrived before everything went red. One of them let somebody in.")
     subjects = []
-    for number in order:
+    for number in state.email_order:
         sender = EMAILS[number][0]
         subject = EMAILS[number][1]
         body = EMAILS[number][2]
-        print(f"From: {sender}")
-        print(f"Subject: {subject}")
+        print("From: " + sender)
+        print("Subject: " + subject)
         say(body)
         subjects.append(subject)
 
     pick = game.choose("Which message is the attack?", subjects)
-    if order[pick] != 0:
+    if state.email_order[pick] != 0:
         say("It is exactly what it claims to be. Look at who each one is really from.")
-        return False
-    say("The address ends in hollowcreek-example.help, not hollowcreek.example. One person "
+        return "failed"
+    say("The address ends in hollowcreek-example.help, not hollowcreek.example. One person " +
         "opened it, at 23:41: Theo Park, systems.")
     game.note("Theo opened a fake 'support' email that asked for a password.")
-    return True
+    return "solved"
 
 
 # ---- 2. Log analysis: find the break-in
 
-def make_logins():
-    """Return (list of [address, result], the intruder's address)."""
+def make_logins(state):
+    """Fill state.logins with a random login history, and state.intruder."""
     addresses = []
     while len(addresses) < 4:
         address = "10.0.4." + str(random.randint(10, 98))
@@ -84,42 +83,42 @@ def make_logins():
 
     logins = []
     for i in range(4):
-        logins.append([intruder, "FAILED"])
+        logins.append(intruder + "/FAILED")
     for i in range(5):
-        logins.append([scanner, "FAILED"])
-    logins.append([staff, "SUCCESS"])
-    logins.append([forgetful, "FAILED"])
+        logins.append(scanner + "/FAILED")
+    logins.append(staff + "/SUCCESS")
+    logins.append(forgetful + "/FAILED")
     logins = mix(logins)
-    logins.append([forgetful, "SUCCESS"])
-    logins.append([intruder, "SUCCESS"])
-    return logins, intruder
+    logins.append(forgetful + "/SUCCESS")
+    logins.append(intruder + "/SUCCESS")
+
+    state.logins = logins
+    state.intruder = intruder
 
 
 def log_analysis(game):
-    puzzles = game.state.puzzles
-    if "logs" not in puzzles:
-        logins, intruder = make_logins()
-        puzzles["logs"] = {"logins": logins, "intruder": intruder}
-    logins = puzzles["logs"]["logins"]
-    intruder = puzzles["logs"]["intruder"]
+    state = game.state
+    if len(state.logins) == 0:
+        make_logins(state)
 
     say("The login history for the admin account. Someone kept guessing until it worked.")
     minute = 10
     addresses = []
-    for login in logins:
-        print(f"  01:{minute}  admin  {login[0]}  {login[1]}")
+    for login in state.logins:
+        parts = login.split("/")      # "10.0.4.12/FAILED" becomes ["10.0.4.12", "FAILED"]
+        print("  01:" + str(minute) + "  admin  " + parts[0] + "  " + parts[1])
         minute = minute + 1
-        if login[0] not in addresses:
-            addresses.append(login[0])
+        if parts[0] not in addresses:
+            addresses.append(parts[0])
 
     pick = game.choose("Which address is the intruder?", addresses)
-    if addresses[pick] != intruder:
+    if addresses[pick] != state.intruder:
         say("Harmless. The real session is still alive. Look for many failures AND a success.")
-        return False
-    say("You cut the connection. It came from inside the building, down in the maintenance "
+        return "failed"
+    say("You cut the connection. It came from inside the building, down in the maintenance " +
         "tunnel. Someone is here. The core login unlocks.")
     game.note("The intruder is in the maintenance tunnel.")
-    return True
+    return "solved"
 
 
 # ---- 3. Caesar cipher: open the safe
@@ -128,12 +127,22 @@ ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 CODE_WORDS = ["GRANITE", "LANTERN", "HARVEST", "COMPASS", "ORCHARD", "THUNDER"]
 
 
+def letter_position(letter):
+    """Return where the letter is in the alphabet: A is 0, B is 1 ... Z is 25."""
+    position = 0
+    for alphabet_letter in ALPHABET:
+        if alphabet_letter == letter:
+            return position
+        position = position + 1
+    return -1
+
+
 def caesar(text, shift):
     """Move every letter along the alphabet by shift places."""
     result = ""
     for letter in text:
         if letter in ALPHABET:
-            position = (ALPHABET.index(letter) + shift) % 26
+            position = (letter_position(letter) + shift) % 26
             result = result + ALPHABET[position]
         else:
             result = result + letter
@@ -141,33 +150,35 @@ def caesar(text, shift):
 
 
 def cipher(game):
-    puzzles = game.state.puzzles
-    if "cipher" not in puzzles:
-        puzzles["cipher"] = {"word": random.choice(CODE_WORDS), "shift": random.randint(3, 22)}
-    word = puzzles["cipher"]["word"]
-    message = caesar(f"THE READINGS ARE FAKE. THE SAFE WORD IS {word}", puzzles["cipher"]["shift"])
+    state = game.state
+    if state.cipher_word == "":
+        state.cipher_word = random.choice(CODE_WORDS)
+        state.cipher_shift = random.randint(3, 22)
+    message = caesar("THE READINGS ARE FAKE. THE SAFE WORD IS " + state.cipher_word,
+                     state.cipher_shift)
 
-    say("A note is taped to the safe. Every letter has been moved along the alphabet by the "
+    say("A note is taped to the safe. Every letter has been moved along the alphabet by the " +
         "same amount.")
-    print(f"  {message}")
-    say("Type the safe word, a number from 1 to 25 to shift the letters back that far "
+    print("  " + message)
+    say("Type the safe word, a number from 1 to 25 to shift the letters back that far " +
         "(1 minute), or 'leave'.")
     while True:
-        answer = game.ask("Safe word: ").upper()
-        if answer == "LEAVE":
-            return None
+        answer = game.ask("Safe word: ").lower()
+        if answer == "leave":
+            return "left"
         if answer.isdigit():
-            game.state.spend(1)
-            game.check_limits()
-            print(f"  {caesar(message, -int(answer))}")
+            state.spend(1)
+            if game.check_limits():     # Time ran out.
+                return "left"
+            print("  " + caesar(message, -int(answer)))
             continue
-        if answer != word:
+        if answer != state.cipher_word.lower():
             print("The safe beeps twice. Wrong.")
-            return False
-        say("The safe opens. The original readings show a healthy dam. WARDEN has been shown "
+            return "failed"
+        say("The safe opens. The original readings show a healthy dam. WARDEN has been shown " +
             "one that is about to break.")
         game.give("evidence_drive")
-        return True
+        return "solved"
 
 
 # ---- 4. Password hash: log in to the core
@@ -183,32 +194,32 @@ def short_hash(word):
 
 
 def core_login(game):
-    puzzles = game.state.puzzles
-    if "hash" not in puzzles:
-        puzzles["hash"] = random.choice(BIRDS)
-    password = puzzles["hash"]
+    state = game.state
+    if state.password == "":
+        state.password = random.choice(BIRDS)
 
-    say("The intruder's tools are still on screen: the hash of the core password, and the "
+    say("The intruder's tools are still on screen: the hash of the core password, and the " +
         "words they were trying.")
-    print(f"  hash:  {short_hash(password)}")
+    print("  hash:  " + short_hash(state.password))
     print("  words: " + ", ".join(WORDS))
-    say("Type 'hash WORD' to see a word's hash (2 minutes), a word alone to log in with it, "
+    say("Type 'hash WORD' to see a word's hash (2 minutes), a word alone to log in with it, " +
         "or 'leave'.")
     while True:
         answer = game.ask("core> ").lower()
         if answer == "leave":
-            return None
+            return "left"
         if answer[:5] == "hash ":
             word = answer[5:]
-            game.state.spend(2)
-            game.check_limits()
-            print(f"  {word} -> {short_hash(word)}")
+            state.spend(2)
+            if game.check_limits():     # Time ran out.
+                return "left"
+            print("  " + word + " -> " + short_hash(word))
             continue
-        if answer != password:
+        if answer != state.password:
             print("ACCESS DENIED. The terminal locks for 10 minutes.")
-            return False
+            return "failed"
         say("ACCESS GRANTED. A door you had taken for a wall slides open.")
-        return True
+        return "solved"
 
 
 # ---- 5. Fight: read the move, pick the answer
@@ -238,7 +249,7 @@ def fight_pike(game):
 
         answer = options[game.choose("What do you do?", options)]
         if answer == "Run back to the turbine hall":
-            return False
+            return "failed"
         if answer == "Shine the flashlight in his eyes (once)":
             light_used = True
             strength = strength - 1
@@ -251,11 +262,12 @@ def fight_pike(game):
             print("It works. He staggers.")
         else:
             state.change_health(-20)
-            print(f"The wrench finds you. Health {state.health}.")
-            game.check_limits()
-    say("Pike sits down in the water. 'They only wanted the land,' he says. 'Nobody was going "
+            print("The wrench finds you. Health " + str(state.health) + ".")
+            if game.check_limits():     # Health reached 0.
+                return "failed"
+    say("Pike sits down in the water. 'They only wanted the land,' he says. 'Nobody was going " +
         "to sell.'")
-    return True
+    return "solved"
 
 
 # ---- 6. Valves: reach the exact pressure
@@ -266,25 +278,26 @@ TARGETS = [75, 90, 105, 125]  # All reachable from 40 in six turns.
 
 
 def valves(game):
-    puzzles = game.state.puzzles
-    if "valves" not in puzzles:
-        puzzles["valves"] = random.choice(TARGETS)
-    target = puzzles["valves"]
+    state = game.state
+    if state.valve_target == 0:
+        state.valve_target = random.choice(TARGETS)
+    target = state.valve_target
 
     pressure = 40
-    say(f"The gates lock when the gauge reads exactly {target}. You have six turns before the "
-        "pipe bursts.")
+    say("The gates lock when the gauge reads exactly " + str(target) + ". You have six turns " +
+        "before the pipe bursts.")
     turns_left = 6
     while turns_left > 0:
-        print(f"GAUGE {pressure}   TARGET {target}   TURNS LEFT {turns_left}")
+        print("GAUGE " + str(pressure) + "   TARGET " + str(target) +
+              "   TURNS LEFT " + str(turns_left))
         pick = game.choose("Turn which valve?", VALVE_NAMES)
         pressure = pressure + VALVE_AMOUNTS[pick]
         if pressure == target:
-            return True
+            return "solved"
         turns_left = turns_left - 1
-    game.state.change_health(-15)
+    state.change_health(-15)
     say("The pipe vents scalding water across your arms. (-15 health)")
-    return False
+    return "failed"
 
 
 def start_challenge(name, game):

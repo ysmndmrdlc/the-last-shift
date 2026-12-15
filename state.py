@@ -14,7 +14,16 @@ class GameState:
         self.flags = []         # Things that have happened, e.g. "pike_beaten".
         self.visited = []
         self.journal = []
-        self.puzzles = {}       # Random puzzle answers, picked once and saved.
+
+        # Random puzzle answers. They are picked the first time a puzzle is
+        # played and saved with the game, so loading gives the same puzzle.
+        self.email_order = []   # The order of the four emails, e.g. [2, 0, 3, 1].
+        self.logins = []        # The login history, e.g. ["10.0.4.12/FAILED", ...].
+        self.intruder = ""
+        self.cipher_word = ""
+        self.cipher_shift = 0
+        self.password = ""
+        self.valve_target = 0
 
     def spend(self, minutes):
         self.minutes = self.minutes + minutes
@@ -33,36 +42,5 @@ class GameState:
         hour = 2 + self.minutes // 60
         minute = self.minutes % 60
         if minute < 10:
-            return f"0{hour}:0{minute}"
-        return f"0{hour}:{minute}"
-
-    def to_dict(self):
-        """Put every value in a dictionary, so it can be saved as JSON."""
-        return {
-            "location": self.location,
-            "path": self.path,
-            "minutes": self.minutes,
-            "health": self.health,
-            "mistakes": self.mistakes,
-            "inventory": self.inventory,
-            "flags": self.flags,
-            "visited": self.visited,
-            "journal": self.journal,
-            "puzzles": self.puzzles,
-        }
-
-
-def state_from_dict(data):
-    """Build a GameState from a dictionary that was loaded from a save file."""
-    state = GameState()
-    state.location = data["location"]
-    state.path = data["path"]
-    state.minutes = data["minutes"]
-    state.health = data["health"]
-    state.mistakes = data["mistakes"]
-    state.inventory = data["inventory"]
-    state.flags = data["flags"]
-    state.visited = data["visited"]
-    state.journal = data["journal"]
-    state.puzzles = data["puzzles"]
-    return state
+            return "0" + str(hour) + ":0" + str(minute)
+        return "0" + str(hour) + ":" + str(minute)

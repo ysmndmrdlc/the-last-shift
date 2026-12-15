@@ -9,18 +9,16 @@ from state import TOTAL_MINUTES, GameState
 from story import ENDINGS, EPILOGUE, GOOD_ENDINGS, HELP, LOCK_REASONS, MAP, SCENES
 from ui import say, title
 
-SAVE_FILE = "savegame.json"
-
-
-class EndGame(Exception):
-    """Raised to stop the current game. Its message is the ending's name, or "quit"."""
-    pass
+SAVE_FILE = "savegame.txt"
 
 
 class Game:
     def __init__(self, audit):
         self.audit = audit
-        self.state = None  # None while the main menu is showing.
+        self.state = GameState()
+        self.playing = False    # False while the main menu is showing.
+        self.ending = ""        # Set to the ending's name when the game is over.
+        self.at_room_menu = False
 
     # ---- input
 
@@ -29,7 +27,7 @@ class Game:
         while True:
             text = clean(input(prompt))
             letter = text.lower()
-            if self.state is None:
+            if not self.playing:
                 return text
             if letter == "i":
                 self.show_inventory()
@@ -42,7 +40,11 @@ class Game:
             elif letter == "h":
                 self.show_help()
             elif letter == "q":
-                self.quit()
+                if self.at_room_menu:
+                    self.save()
+                    self.end("quit")
+                    return ""
+                print("Finish what you are doing first. You can quit from the room menu.")
             else:
                 return text
             # After a shortcut, show the menu again so it stays in view.
@@ -50,20 +52,22 @@ class Game:
 
     def show_options(self, options):
         for number, option in enumerate(options):
-            print(f"  {number + 1}. {option}")
+            print("  " + str(number + 1) + ". " + option)
 
     def choose(self, question, options):
         """Show a numbered menu until the answer is valid. Returns the list index."""
         while True:
             print(question)
             self.show_options(options)
-            answer = self.ask(f"Enter a number (1-{len(options)}): ", options)
+            answer = self.ask("Enter a number (1-" + str(len(options)) + "): ", options)
             print()
+            if self.playing and self.ending != "":   # The player quit with "q".
+                return 0
             number = parse_choice(answer, len(options))
-            if number is not None:
+            if number > 0:
                 return number - 1
-            self.audit.write("INPUT_INVALID", f'User entered "{answer}" - Menu={question}')
-            print(f"Invalid choice. Please enter a number from 1 to {len(options)}.")
+            self.audit.write("INPUT_INVALID", 'User entered "' + answer + '" - Menu=' + question)
+            print("Invalid choice. Please enter a number from 1 to " + str(len(options)) + ".")
 
     # ---- changes to the game
 
@@ -80,33 +84,39 @@ class Game:
         add_item(self.state, item)
         name = ITEMS[item][0]
         about = ITEMS[item][1]
-        self.audit.write("ITEM_GAINED", f"Item={name}")
-        print(f"+ {name}: {about}")
+        self.audit.write("ITEM_GAINED", "Item=" + name)
+        print("+ " + name + ": " + about)
         print()
 
     def run_challenge(self, name):
-        """Run a challenge, log the result and charge for failing."""
-        solved = start_challenge(name, self)
-        if solved is None:  # The player walked away.
+        """Run a challenge, log the result and charge for failing. Returns True if solved."""
+        result = start_challenge(name, self)
+        if self.ending != "":       # Time or health ran out during the challenge.
             return False
-        if solved:
-            self.audit.write("CHALLENGE_ATTEMPT", f"Puzzle={name} - SUCCESS")
+        if result == "left":
+            return False
+        if result == "solved":
+            self.audit.write("CHALLENGE_ATTEMPT", "Puzzle=" + name + " - SUCCESS")
             self.state.spend(5)
             self.flag(name)
-        else:
-            self.audit.write("CHALLENGE_ATTEMPT", f"Puzzle={name} - FAIL")
-            self.state.spend(10)
-            self.state.mistakes = self.state.mistakes + 1
-        return solved
+            return True
+        self.audit.write("CHALLENGE_ATTEMPT", "Puzzle=" + name + " - FAIL")
+        self.state.spend(10)
+        self.state.mistakes = self.state.mistakes + 1
+        return False
 
     def end(self, ending):
-        raise EndGame(ending)
+        """Mark the game as over. The first ending reached is the one that counts."""
+        if self.ending == "":
+            self.ending = ending
 
     def check_limits(self):
+        """End the game if health or time has run out. Returns True if the game is over."""
         if self.state.health <= 0:
             self.end("flatline")
-        if self.state.minutes >= TOTAL_MINUTES:
+        elif self.state.minutes >= TOTAL_MINUTES:
             self.end("too_late")
+        return self.ending != ""
 
     # ---- shortcuts
 
@@ -117,17 +127,17 @@ class Game:
             print("Your pockets are empty.")
             return
         for number, item in enumerate(items):
-            print(f"  {number + 1}. {ITEMS[item][0]}: {ITEMS[item][1]}")
+            print("  " + str(number + 1) + ". " + ITEMS[item][0] + ": " + ITEMS[item][1])
         number = parse_choice(input("Number to use, or Enter to close: "), len(items))
-        if number is not None:
+        if number > 0:
             item = items[number - 1]
             result = use_item(self.state, item)
             worked = result[0]
             message = result[1]
             if worked:
-                self.audit.write("ITEM_USED", f"Item={ITEMS[item][0]} - SUCCESS")
+                self.audit.write("ITEM_USED", "Item=" + ITEMS[item][0] + " - SUCCESS")
             else:
-                self.audit.write("ITEM_USED", f"Item={ITEMS[item][0]} - FAIL")
+                self.audit.write("ITEM_USED", "Item=" + ITEMS[item][0] + " - FAIL")
             print(message)
 
     def show_map(self):
@@ -147,18 +157,9 @@ class Game:
         say(HELP)
 
     def save(self):
-        try:
-            save_game(self.state, SAVE_FILE)
-        except OSError:
-            self.audit.write("SAVE_ATTEMPT", "FAIL")
-            print("The game could not be saved.")
-            return
-        self.audit.write("SAVE_ATTEMPT", f"SUCCESS - File={SAVE_FILE}")
+        save_game(self.state, SAVE_FILE)
+        self.audit.write("SAVE_ATTEMPT", "SUCCESS - File=" + SAVE_FILE)
         print("Game saved.")
-
-    def quit(self):
-        self.save()
-        self.end("quit")
 
     # ---- scenes
 
@@ -171,7 +172,8 @@ class Game:
         scene = SCENES[state.location]
         title(scene["name"])
         left = TOTAL_MINUTES - state.minutes
-        print(f"{state.clock()}   gates open in {left // 60}h {left % 60}m   health {state.health}")
+        print(state.clock() + "   gates open in " + str(left // 60) + "h " + str(left % 60) +
+              "m   health " + str(state.health))
         print()
         if state.location not in state.visited:
             state.visited.append(state.location)
@@ -191,16 +193,22 @@ class Game:
             if "needs" in choice and not self.has(choice["needs"]):
                 needs = choice["needs"]
                 if needs in ITEMS:
-                    label = label + f" (Requires {ITEMS[needs][0]})"
+                    label = label + " (Requires " + ITEMS[needs][0] + ")"
                 else:
-                    label = label + f" (Requires {LOCK_REASONS[needs]})"
+                    label = label + " (Requires " + LOCK_REASONS[needs] + ")"
             labels.append(label)
 
-        choice = choices[self.choose("What would you like to do?", labels)]
+        self.at_room_menu = True
+        pick = self.choose("What would you like to do?", labels)
+        self.at_room_menu = False
+        if self.ending != "":       # The player quit with "q".
+            return
+
+        choice = choices[pick]
         if "needs" in choice and not self.has(choice["needs"]):
             print("You can't do that yet.")
             return
-        self.audit.write("CHOICE_MADE", f"Scene={scene['name']} - Choice={choice['text']}")
+        self.audit.write("CHOICE_MADE", "Scene=" + scene["name"] + " - Choice=" + choice["text"])
         self.do(choice)
 
     def do(self, choice):
@@ -220,27 +228,31 @@ class Game:
             self.give(choice["give"])
         if "npc" in choice:
             talk_to(choice["npc"], self)
+            if self.ending != "":
+                return
         if "challenge" in choice:
             if not self.run_challenge(choice["challenge"]):
                 return
         if "ending" in choice:
             self.end(choice["ending"])
+            return
         if "goto" in choice:
             state.location = choice["goto"]
 
     def play(self, state):
         """Play until an ending is reached or the player quits."""
         self.state = state
-        try:
-            while True:
-                self.check_limits()
+        self.playing = True
+        self.ending = ""
+        while self.ending == "":
+            if not self.check_limits():
                 self.play_scene()
-        except EndGame as result:
-            self.show_ending(str(result))
-        self.state = None
+        self.show_ending(self.ending)
+        self.playing = False
+        self.ending = ""
 
     def show_ending(self, ending):
-        self.audit.write("GAME_END", f"Ending={ending}")
+        self.audit.write("GAME_END", "Ending=" + ending)
         if ending == "quit":
             return
         title(ENDINGS[ending][0])
@@ -251,10 +263,10 @@ class Game:
                     say(EPILOGUE[flag])
         found = 0
         for name in ENDINGS:
-            if self.audit.happened("GAME_END", f"Ending={name}"):
+            if self.audit.happened("GAME_END", "Ending=" + name):
                 found = found + 1
-        print(f"Time {self.state.clock()}   Mistakes {self.state.mistakes}   "
-              f"Endings found {found}/{len(ENDINGS)}")
+        print("Time " + self.state.clock() + "   Mistakes " + str(self.state.mistakes) +
+              "   Endings found " + str(found) + "/" + str(len(ENDINGS)))
 
     # ---- main menu
 
@@ -262,17 +274,17 @@ class Game:
         result = load_game(SAVE_FILE)
         state = result[0]
         reason = result[1]
-        if state is None:
-            self.audit.write("LOAD_ATTEMPT", f"FAIL - Reason={reason}")
-            print(f"Could not load: {reason}. Please start a new game.")
-        else:
+        if reason == "OK":
             self.audit.write("LOAD_ATTEMPT", "SUCCESS")
             self.play(state)
+        else:
+            self.audit.write("LOAD_ATTEMPT", "FAIL - Reason=" + reason)
+            print("Could not load: " + reason + ". Please start a new game.")
 
     def check_log(self):
         edited = self.audit.find_edit()
-        if edited:
-            print(f"audit_log.txt was edited. First changed line: {edited}.")
+        if edited > 0:
+            print("audit_log.txt was edited. First changed line: " + str(edited) + ".")
         else:
             print("audit_log.txt is intact. Every hash matches.")
 

@@ -14,9 +14,9 @@ A text adventure in plain Python. This version is written using only the topics 
 python main.py
 ```
 
-Use `python3 main.py` on a Mac. The game writes `savegame.json` and `audit_log.txt` in the folder you run it from.
+Use `python3 main.py` on a Mac. The game writes `savegame.txt` and `audit_log.txt` in the folder you run it from.
 
-At any prompt during a game: `i` inventory, `m` map, `j` journal, `s` save, `h` help, `q` save and quit.
+At any prompt during a game: `i` inventory, `m` map, `j` journal, `s` save, `h` help, `q` save and quit (from the room menu).
 
 ## Files
 
@@ -37,7 +37,7 @@ At any prompt during a game: `i` inventory, `m` map, `j` journal, `s` save, `h` 
 
 1. **Input validation:** `parse_choice()` uses `try/except ValueError`, so letters or wrong numbers never crash the game. The player is asked again.
 2. **Audit log:** every important event is written to `audit_log.txt` with a timestamp. Each line ends with a SHA-256 hash of the line and the hash before it, so editing an old line is detected (main menu, "Check the audit log").
-3. **Save with tamper check:** the save file stores the game data and its SHA-256 hash. When loading, the hash is calculated again. If it doesn't match, the save is rejected as `SAVE_TAMPERED`.
+3. **Save with tamper check:** `savegame.txt` has one value on each line, like the save file example from class, and a SHA-256 hash of all of them on the last line. When loading, the hash is calculated again. If it doesn't match, the save is rejected as `SAVE_TAMPERED`.
 
 ## Story
 

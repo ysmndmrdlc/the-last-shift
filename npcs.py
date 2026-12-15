@@ -5,7 +5,7 @@ from ui import say
 
 
 def speak(name, text):
-    print(name.upper())
+    print(name + ":")
     say(text)
 
 
@@ -13,11 +13,11 @@ def talk_cole(game):
     """Security guard. Gives the keycard once she trusts you."""
     state = game.state
     if "keycard" in state.inventory:
-        speak("Sgt. Cole", "Archive and loading bay, that's what it opens. Just don't be in this "
+        speak("Sgt. Cole", "Archive and loading bay, that's what it opens. Just don't be in this " +
                            "building at six.")
         return
     if state.path != "badge":
-        speak("Sgt. Cole", "Stop there. I've got a building in lockdown and an intern walking "
+        speak("Sgt. Cole", "Stop there. I've got a building in lockdown and an intern walking " +
                            "around in it. Give me one reason to trust you.")
         options = ["Let her check your ID by hand (20 minutes)", "Come back later"]
         if "phishing" in state.flags:
@@ -27,7 +27,7 @@ def talk_cole(game):
             return
         if pick == 0:
             state.spend(20)
-    speak("Sgt. Cole", "All right. Take my card. If you find proof of who did this, there's a "
+    speak("Sgt. Cole", "All right. Take my card. If you find proof of who did this, there's a " +
                        "truck in the loading bay with a working radio.")
     game.give("keycard")
 
@@ -48,8 +48,8 @@ def talk_theo(game):
     if pick == 0:
         state.spend(5)
         game.flag("theo_confessed")
-        speak("Theo Park", "There was an email. I typed my password and the page went blank. I "
-              "knew. I sat here for two hours and I told no one, because I have a kid and I need "
+        speak("Theo Park", "There was an email. I typed my password and the page went blank. I " +
+              "knew. I sat here for two hours and I told no one, because I have a kid and I need " +
               "this job.\n\nI set the core password too. It's a bird. Mine are always birds.")
         game.note("Theo confessed. The core password is a bird.")
     elif pick == 1:
@@ -61,7 +61,7 @@ def talk_okafor(game):
     """Scientist who built WARDEN. Gives the shutdown token."""
     state = game.state
     if "shutdown_token" in state.inventory:
-        speak("Dr. Okafor", "The token only works in the core, in person. I wanted whoever used it "
+        speak("Dr. Okafor", "The token only works in the core, in person. I wanted whoever used it " +
                             "to have to look at what they were doing.")
         return
     if state.path != "rescue":
@@ -77,9 +77,9 @@ def talk_okafor(game):
         else:
             remove_item(state, "medkit")
     game.flag("okafor_saved")
-    speak("Dr. Okafor", "Thank you. Listen. WARDEN isn't cruel. It thinks the dam is about to "
-          "fail, and if that were true, opening the gates would be right.\n\nSo someone is lying "
-          "to it. Stop it with this if you have to. But if you can prove the lie, I think it "
+    speak("Dr. Okafor", "Thank you. Listen. WARDEN isn't cruel. It thinks the dam is about to " +
+          "fail, and if that were true, opening the gates would be right.\n\nSo someone is lying " +
+          "to it. Stop it with this if you have to. But if you can prove the lie, I think it " +
           "would listen.")
     game.note("WARDEN can be shut down with the token, or shown proof that it was lied to.")
     game.give("shutdown_token")
@@ -90,12 +90,12 @@ def talk_rosa(game):
     if "valve_wheel" in game.state.inventory:
         speak("Rosa Vega", "Through the tunnel, down to the spillway. Count before you turn.")
         return
-    speak("Rosa Vega", "Under this floor are three valves from 1961 that have never had an "
-          "opinion. They can lock those gates and no program can unlock them. My knees won't do "
+    speak("Rosa Vega", "Under this floor are three valves from 1961 that have never had an " +
+          "opinion. They can lock those gates and no program can unlock them. My knees won't do " +
           "the ladder. Yours will.")
     pick = game.choose("What do you say?", ["Take the valve wheel", "\"Is it dangerous?\"", "Not yet"])
     if pick == 1:
-        speak("Rosa Vega", "A big man went down there an hour ago. Our jacket, wrong boots. So, yes. "
+        speak("Rosa Vega", "A big man went down there an hour ago. Our jacket, wrong boots. So, yes. " +
                            "Take the crowbar too.")
         game.give("crowbar")
     if pick != 2:
@@ -124,10 +124,10 @@ def talk_warden(game):
     state = game.state
     if "met_warden" not in state.flags:
         game.flag("met_warden")
-        speak("WARDEN", "Structural failure is predicted at 06:20, so I will open the gates at "
-              "06:00. Marrow will flood. If the dam breaks, eleven towns will. I have done this "
+        speak("WARDEN", "Structural failure is predicted at 06:20, so I will open the gates at " +
+              "06:00. Marrow will flood. If the dam breaks, eleven towns will. I have done this " +
               "sum nine thousand times tonight, hoping to be wrong.")
-        record = ("I keep a record of everyone here. It is in audit_log.txt. "
+        record = ("I keep a record of everyone here. It is in audit_log.txt. " +
                   f"Mistakes tonight: {state.mistakes}.")
         if game.audit.happened("LOAD_ATTEMPT", "SAVE_TAMPERED"):
             record = record + " And someone once tried to change the past by editing a save file. I noticed."
@@ -139,6 +139,7 @@ def talk_warden(game):
     pick = game.choose("WARDEN is waiting.", options)
     if pick == 2:
         game.end("clean_shutdown")
+        return
     if pick == 1:
         return
 
@@ -155,11 +156,11 @@ def talk_warden(game):
         speak("WARDEN", f"Anyone who wanted the gates shut would say that. I need {missing}.")
         return
 
-    speak("WARDEN", "Your readings disagree with mine. One set was altered. Let us see whether you "
+    speak("WARDEN", "Your readings disagree with mine. One set was altered. Let us see whether you " +
                     "alter things. I am checking the hash on every line of your record.")
     edited_line = game.audit.find_edit()
     if edited_line:
-        speak("WARDEN", f"Line {edited_line} of audit_log.txt has been changed. I cannot take the "
+        speak("WARDEN", f"Line {edited_line} of audit_log.txt has been changed. I cannot take the " +
                         "word of someone who edits the record.")
         return
     game.end("witness")

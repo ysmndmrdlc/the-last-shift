@@ -24,13 +24,13 @@ def clean(text, limit=80):
 
 
 def parse_choice(text, highest):
-    """Return a number from 1 to highest, or None if the input is invalid."""
+    """Return a number from 1 to highest, or 0 if the input is invalid."""
     try:
         number = int(text)
     except ValueError:
-        return None
+        return 0
     if number < 1 or number > highest:
-        return None
+        return 0
     return number
 
 
@@ -72,7 +72,7 @@ class AuditLog:
             file.write(text + " | " + line_hash + "\n")
 
     def find_edit(self):
-        """Return the number of the first edited line, or None if all are intact."""
+        """Return the number of the first edited line, or 0 if all are intact."""
         previous = ""
         number = 1
         for row in self.read():
@@ -82,7 +82,7 @@ class AuditLog:
                 return number
             previous = line_hash
             number = number + 1
-        return None
+        return 0
 
     def happened(self, event, detail):
         """True if this event and detail were ever logged."""

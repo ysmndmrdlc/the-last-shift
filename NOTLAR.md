@@ -8,7 +8,30 @@ Oyun aynı: hikâye, karakterler, bulmacalar ve sonlar değişmedi. Sadece **yaz
 |---|---|---|
 | `engine/`, `content/`, `systems/`, `security/` klasörleri ve `__init__.py` | Hepsi tek klasörde | Paket (package) yapısı derste yok. Mod 7'de `import dosya_adi` gördük. |
 | `from engine.state import GameState` | `from state import GameState` | Aynı şey, klasörsüz. |
-| `tests/`, `.github/`, `web/` | Kaldırıldı | unittest, GitHub Actions ve JavaScript ders konusu değil. |
+| `tests/`, `.github/` | Kaldırıldı | unittest ve GitHub Actions ders konusu değil. |
+| `web/` | Duruyor | Sadece sitenin çalışması için. JavaScript; oyunun kendisi değil. Python dosyalarını tarayıcıda çalıştırıyor. |
+
+## Kayıt dosyası: save_load.py
+
+Orijinalde kayıt `savegame.json` dosyasına JSON olarak yazılıyordu. JSON'un adı derste geçti ama nasıl kullanıldığı gösterilmedi. Artık hocanın `loading_saving_gameFile.py` örneğindeki gibi **her değer ayrı bir satırda**, `savegame.txt` dosyasında:
+
+```
+server_room           ← location
+terminal              ← path
+35                    ← minutes
+100                   ← health
+...
+HASH 3f9a...          ← üstteki bütün satırların hash'i
+```
+
+| Orijinal | Basit sürüm | Derste nerede |
+|---|---|---|
+| `json.dumps(vars(state))` | Her değeri `str()` ile metne çevirip listeye koymak, sonra `"\n".join(lines)` | `str`, liste ve `join` (Mod 3), hocanın örneği |
+| `vars(state).update(json.loads(...))` | Satırları tek tek okuyup `int()` ile sayıya çevirmek | Hocanın örneği: `int(file.readline().strip())` |
+| Listeler JSON içinde | `join_list()`: `["a", "b"]` → `"a,b"`; `split_list()`: `"a,b"` → `["a", "b"]` | Hocanın örneği: `",".join(inventory)` ve `split(",")` |
+| `path.write_text()` / `path.read_text()` | `with open(filename, "w")` / `with open(filename, "r")` | Dosyalar (Mod 8) |
+| `except (ValueError, KeyError, TypeError, AttributeError):` | Satır sayısını `len(lines) != 17` ile kontrol etmek, sayılar için tek `except ValueError:` | Koşullar (Mod 4), Exceptions (Mod 10) |
+| `return None, "SAVE_TAMPERED"` | `return GameState(), "SAVE_TAMPERED"`. Çağıran taraf `if reason == "OK":` diye bakıyor. | Fonksiyondan birden fazla değer döndürmek (Mod 6) |
 
 ## security.py
 
@@ -18,21 +41,14 @@ Oyun aynı: hikâye, karakterler, bulmacalar ve sonlar değişmedi. Sadece **yaz
 | `secrets.token_hex(32)` ile rastgele anahtar ve `.game_key` dosyası | Kodun içinde sabit bir kelime: `SECRET = "hollow-creek-1961"` | Değişken ve string birleştirme (Mod 2–3) |
 | `"".join(ch for ch in text if ch.isprintable())` | `for` döngüsüyle harf harf kontrol | Döngüler (Mod 5) |
 | `1 <= number <= highest` | `if number < 1 or number > highest` | Koşullar (Mod 4) |
+| Geçersiz girişte `return None` | Geçersiz girişte `return 0`, çağıran taraf `if number > 0:` diye bakıyor | Koşullar (Mod 4) |
 | `row.rpartition(" \| ")[::2]` | `row.strip().split(" \| ")` | String metodları, hocanın örnek kodu |
 | `def write(self, event, *details)` | `def write(self, event, details="")` | Varsayılan argüman (Mod 6) |
 | `datetime.now().strftime(...)` | `str(datetime.now())[:19]` | datetime (Mod 7), slicing (Mod 3) |
-| `path.read_text()` / `path.exists()` | `with open(...)` / `os.path.exists()` | Dosyalar (Mod 8) |
 
-**Not:** Orijinaldeki `hmac` daha güvenli, çünkü anahtar ayrı bir dosyada ve rastgele. Basit sürümde gizli kelime kodun içinde yazılı. Kodu okuyan biri onu görüp hash'i yeniden hesaplayabilir. Ders projesi için yeterli; gerçek bir programda bunun için `hmac` kullanılır.
+**`.encode()` neden duruyor:** SHA-256 metinle değil baytlarla çalışır. Slayttaki örnekte dosya `"rb"` ile okunduğu için zaten bayt geliyor. Bizim elimizde ise metin var, `.encode()` o metni bayta çeviriyor. Bunun derste gördüğümüz başka bir yolu yok. Hoca sorarsa: "`sha256` bayt istiyor, `.encode()` string'i bayta çeviriyor."
 
-## save_load.py
-
-| Orijinal | Basit sürüm | Derste nerede |
-|---|---|---|
-| `vars(state)` | `state.to_dict()`: değerleri tek tek dictionary'e yazan bir metod | Class ve metodlar (Mod 9), dictionary (Mod 3) |
-| `vars(state).update(...)` | `state_from_dict(data)`: değerleri tek tek geri koyan fonksiyon | Fonksiyonlar (Mod 6) |
-| `path.write_text(json.dumps(...))` | `with open(filename, "w") as file: json.dump(save, file)` | Dosyalar (Mod 8), json (Mod 7) |
-| `except (ValueError, KeyError, TypeError, AttributeError):` | Her hata için ayrı `except ValueError:`, `except KeyError:` ... | Exceptions (Mod 10) |
+**Güvenlik notu:** Orijinaldeki `hmac` daha güvenli, çünkü anahtar ayrı bir dosyada ve rastgele. Basit sürümde gizli kelime kodun içinde yazılı. Kodu okuyan biri onu görüp hash'i yeniden hesaplayabilir. Ders projesi için yeterli; gerçek bir programda bunun için `hmac` kullanılır.
 
 ## state.py
 
@@ -40,24 +56,30 @@ Oyun aynı: hikâye, karakterler, bulmacalar ve sonlar değişmedi. Sadece **yaz
 |---|---|
 | `min(TOTAL_MINUTES, self.minutes + minutes)` | Toplama, sonra `if` ile sınır kontrolü |
 | `f"{...:02d}"` biçimlendirme | `if minute < 10:` ile başa "0" ekleme |
-| `random.Random(f"{seed}-{puzzle}")`: tohumlu rastgele sayı | `self.puzzles` sözlüğü: bulmacanın cevabı ilk seferde seçilir ve kayıtla birlikte saklanır |
+| `random.Random(f"{seed}-{puzzle}")`: tohumlu rastgele sayı | Bulmaca cevapları ilk seferde seçilip state'e yazılıyor (`self.password`, `self.cipher_word` ...) ve kayıtla birlikte saklanıyor |
 
 ## challenges.py
 
 | Orijinal | Basit sürüm |
 |---|---|
+| `True`, `False` ya da `None` döndürmek | `"solved"`, `"failed"` ya da `"left"` döndürmek: okuması daha kolay |
 | `rng.sample(...)`, `rng.shuffle(...)` | Kendi yazdığımız `mix()` fonksiyonu: `random.choice` ile tek tek seçip yeni listeye ekler |
-| `chr((ord(ch) - 65 + shift) % 26 + 65)` | `ALPHABET.index(letter)` ile harfin sırasını bulup kaydırma |
+| `chr((ord(ch) - 65 + shift) % 26 + 65)` | `letter_position()` ile harfin alfabedeki sırasını döngüyle bulup kaydırma |
+| `answer.upper()` | `answer.lower()` ve cevabı da `.lower()` ile karşılaştırma |
 | `sorted({address for address, _ in logins})` | Döngüyle, tekrar etmeyen adresleri listeye ekleme |
+| `(adres, sonuç)` tuple'ları | `"10.0.4.12/FAILED"` gibi tek string, `split("/")` ile ayrılıyor (kayıt dosyasına yazmak kolay olsun diye) |
 | `answer.startswith("hash ")` | `answer[:5] == "hash "` (slicing) |
-| `answer.isdecimal()` | `answer.isdigit()` (hocanın örnek kodunda var) |
 | `for turns_left in range(6, 0, -1)` | `while turns_left > 0:` ve her turda `- 1` |
 | `CHALLENGES = {"phishing": phishing, ...}`: fonksiyonları sözlükte tutmak | `start_challenge(name, game)`: `if/elif` ile doğru fonksiyonu çağırma |
 
-## game_engine.py ve npcs.py
+## game_engine.py, npcs.py, main.py
 
 | Orijinal | Basit sürüm |
 |---|---|
+| `class EndGame(Exception)` ve `raise EndGame(...)` ile oyundan çıkmak | `self.ending` değişkeni. Oyun bitince sonun adı buraya yazılıyor, `while self.ending == "":` döngüsü de duruyor. |
+| `q` her yerde kaydedip çıkıyordu | `q` sadece oda menüsünde çalışıyor. Bulmacanın ortasında çıkmak için exception gerekiyordu. |
+| `if self.state is None:` | `if not self.playing:` (True/False değişkeni) |
+| `except (KeyboardInterrupt, EOFError):` ve `except OSError` | Kaldırıldı. Ctrl+C'ye basınca Python kendi hata mesajını gösterip kapanır. |
 | `shortcuts = {"i": self.show_inventory, ...}` | `if letter == "i": ... elif letter == "m": ...` |
 | `[c for c in scene["choices"] if ...]` | Normal `for` döngüsü ve `continue` |
 | `choice.get("minutes", 0)` | `if "minutes" in choice:` |
@@ -66,17 +88,22 @@ Oyun aynı: hikâye, karakterler, bulmacalar ve sonlar değişmedi. Sadece **yaz
 | `missing = [proof for proof, found in needed.items() if not found]` | `if/elif` ile eksik olan ilk kanıtı bulma |
 | `enumerate(options, start=1)` | `enumerate(options)` ve `number + 1` |
 
+## Uzun metinler
+
+Orijinalde uzun yazılar parantez içinde yan yana yazılmış string'lerle bölünüyordu: `("abc " "def")`. Python bunları kendiliğinden birleştirir ama bu derste gösterilmedi. Artık hepsi `+` ile birleştiriliyor: `("abc " + "def")`.
+
 ## ui.py
 
-Renkler (`\033[31m` gibi ANSI kodları), `textwrap`, `sys.stdout.isatty()` ve `time.sleep` kaldırıldı. Artık sadece `print()` var.
+Renkler (`\033[31m` gibi ANSI kodları), `textwrap`, `sys.stdout.isatty()` ve `time.sleep` kaldırıldı. Artık sadece `print()` var. `say()` her paragrafı `split()` ve `join()` ile tek satıra çeviriyor; satırları ekran (terminal ya da tarayıcı) kendisi kaydırıyor.
 
 ## Kendini test et
 
 Bu sorulara kendi cümlelerinle cevap verebiliyorsan projeyi anlamışsın demektir:
 
-1. `save_game` kayıt dosyasına hangi iki şeyi yazıyor? Neden ikisini birden?
-2. Biri `savegame.json` içinde `"health": 100` değerini `999` yaparsa `load_game` bunu nasıl anlar?
+1. `save_game` kayıt dosyasına neler yazıyor? Son satırdaki `HASH` neden var?
+2. Biri `savegame.txt` içinde sağlık satırındaki `100` değerini `999` yaparsa `load_game` bunu nasıl anlar?
 3. `audit_log.txt` dosyasında her satırın sonundaki 16 karakter ne? Neden bir önceki satırın hash'i de hesaba katılıyor?
 4. `parse_choice("abc", 5)` ne döndürür, neden çökmez?
-5. Bulmaca cevapları neden `state.puzzles` içinde saklanıyor? Saklanmasaydı kaydedip geri yükleyince ne olurdu?
+5. Bulmaca cevapları neden state'te saklanıyor? Saklanmasaydı kaydedip geri yükleyince ne olurdu?
 6. `caesar("ABC", 3)` ne döndürür? `caesar("XYZ", 3)` peki? `% 26` ne işe yarıyor?
+7. Oyuncunun sağlığı bulmacanın ortasında 0 olursa oyun nasıl bitiyor? (`check_limits` ve `self.ending`'e bak.)

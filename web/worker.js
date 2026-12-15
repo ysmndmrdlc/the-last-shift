@@ -6,7 +6,7 @@ const CODE = [
   "main.py", "game_engine.py", "state.py", "story.py", "npcs.py", "challenges.py",
   "inventory.py", "security.py", "save_load.py", "ui.py",
 ];
-const PLAYER_FILES = ["audit_log.txt", "savegame.json"];
+const PLAYER_FILES = ["audit_log.txt", "savegame.txt"];
 
 // Replaces print() and input() with versions that talk to the page.
 const START = `
