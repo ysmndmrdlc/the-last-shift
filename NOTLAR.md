@@ -44,7 +44,8 @@ HASH 3f9a...          ← üstteki bütün satırların hash'i
 | Geçersiz girişte `return None` | Geçersiz girişte `return 0`, çağıran taraf `if number > 0:` diye bakıyor | Koşullar (Mod 4) |
 | `row.rpartition(" \| ")[::2]` | `row.strip().split(" \| ")` | String metodları, hocanın örnek kodu |
 | `def write(self, event, *details)` | `def write(self, event, details="")` | Varsayılan argüman (Mod 6) |
-| `datetime.now().strftime(...)` | `str(datetime.now())[:19]` | datetime (Mod 7), slicing (Mod 3) |
+| `from datetime import datetime` ve `datetime.now().strftime(...)` | `import datetime` ve `str(datetime.datetime.now())[:19]` | Mod 6'daki örnekle aynı yazım, slicing (Mod 3) |
+| `happened()` satırın herhangi bir yerinde metni arıyordu | Satırı `split(" - ")` ile parçalara ayırıp olay adını tam karşılaştırıyor | Aşağıda "Düzeltilen hatalar" |
 
 **`.encode()` neden duruyor:** SHA-256 metinle değil baytlarla çalışır. Slayttaki örnekte dosya `"rb"` ile okunduğu için zaten bayt geliyor. Bizim elimizde ise metin var, `.encode()` o metni bayta çeviriyor. Bunun derste gördüğümüz başka bir yolu yok. Hoca sorarsa: "`sha256` bayt istiyor, `.encode()` string'i bayta çeviriyor."
 
@@ -69,6 +70,7 @@ HASH 3f9a...          ← üstteki bütün satırların hash'i
 | `sorted({address for address, _ in logins})` | Döngüyle, tekrar etmeyen adresleri listeye ekleme |
 | `(adres, sonuç)` tuple'ları | `"10.0.4.12/FAILED"` gibi tek string, `split("/")` ile ayrılıyor (kayıt dosyasına yazmak kolay olsun diye) |
 | `answer.startswith("hash ")` | `answer[:5] == "hash "` (slicing) |
+| `answer.isdecimal()` ve `-int(answer)` | `answer.isdigit()` (hocanın örnek kodunda var), `int()` için `try/except ValueError`, geri kaydırmak için `26 - shift` |
 | `for turns_left in range(6, 0, -1)` | `while turns_left > 0:` ve her turda `- 1` |
 | `CHALLENGES = {"phishing": phishing, ...}`: fonksiyonları sözlükte tutmak | `start_challenge(name, game)`: `if/elif` ile doğru fonksiyonu çağırma |
 
@@ -82,7 +84,11 @@ HASH 3f9a...          ← üstteki bütün satırların hash'i
 | `except (KeyboardInterrupt, EOFError):` ve `except OSError` | Kaldırıldı. Ctrl+C'ye basınca Python kendi hata mesajını gösterip kapanır. |
 | `shortcuts = {"i": self.show_inventory, ...}` | `if letter == "i": ... elif letter == "m": ...` |
 | `[c for c in scene["choices"] if ...]` | Normal `for` döngüsü ve `continue` |
-| `choice.get("minutes", 0)` | `if "minutes" in choice:` |
+| `choice.get(...)` ve `"once" in choice` karışık | Hep `choice.get("once", "")`: anahtar yoksa `""` ya da `0` verir. `.get()` derste var, `in` ile sözlük anahtarına bakmak yok. |
+| `for flag in EPILOGUE:` ve `len(ENDINGS)` | `for flag, extra in EPILOGUE.items():` ve döngüde sayarak toplam |
+| `def ask(self, prompt, options=())` | `def ask(self, prompt, options)`: liste her seferinde açıkça veriliyor |
+| `print()` | `print("")` (Mod 5'teki gibi) |
+| `Game(audit, ...).main_menu()` | `game = Game(audit)` ve `game.main_menu()` |
 | `divmod(x, 60)` | `x // 60` ve `x % 60` |
 | `NPCS[choice["npc"]](self)` | `talk_to(name, game)`: `if/elif` |
 | `missing = [proof for proof, found in needed.items() if not found]` | `if/elif` ile eksik olan ilk kanıtı bulma |
@@ -94,7 +100,25 @@ Orijinalde uzun yazılar parantez içinde yan yana yazılmış string'lerle böl
 
 ## ui.py
 
-Renkler (`\033[31m` gibi ANSI kodları), `textwrap`, `sys.stdout.isatty()` ve `time.sleep` kaldırıldı. Artık sadece `print()` var. `say()` her paragrafı `split()` ve `join()` ile tek satıra çeviriyor; satırları ekran (terminal ya da tarayıcı) kendisi kaydırıyor.
+Renkler (`\033[31m` gibi ANSI kodları), `textwrap`, `sys.stdout.isatty()` ve `time.sleep` kaldırıldı. Artık sadece `print()` var. `say()` her paragrafı harf harf dolaşıp satır sonlarını boşluğa çeviriyor; satırları ekran (terminal ya da tarayıcı) kendisi kaydırıyor.
+
+## Düzeltilen hatalar
+
+İkinci bir kontrolde bulunan hatalar. Hepsi derste olan yapılarla düzeltildi.
+
+| Hata | Düzeltme |
+|---|---|
+| Kasada `²` yazınca oyun çöküyordu: `isdigit()` "sayı" diyor ama `int()` çeviremiyor | `int()` artık `try/except ValueError` içinde; 1–25 dışındaki sayılar için "Type a number from 1 to 25." |
+| Menüye `x - GAME_END - Ending=witness` yazan biri sahte bir sonu "bulunmuş" saydırabiliyordu | `happened()` olay adını satırın ikinci parçasıyla tam karşılaştırıyor. Oyuncunun yazdıkları hep `INPUT_INVALID` olarak kaydedildiği için sayılmıyor. |
+| Pike'tan kaçınca oyuncu tünelde kalıyordu | Kaçınca türbin salonuna dönüyor |
+| Log bulmacasında saldırgan her zaman son satırdaydı | Son iki başarılı giriş rastgele sırada |
+| `hash` tek başına yazılınca yanlış şifre sayılıp ceza veriliyordu | "Type a word after hash" uyarısı |
+| Vanalar 06:00'dan sonra çözülse bile kazanılıyordu | Çözdükten sonra süre kontrol ediliyor |
+| Rosa levyeyi ikinci kez veriyordu | Zaten varsa vermiyor |
+| Okafor'a kullanılan ilk yardım çantası log'a yazılmıyordu | `ITEM_USED` olarak yazılıyor |
+| Devam edince odanın açıklaması görünmüyordu | Yüklerken mevcut oda "ziyaret edildi" listesinden çıkarılıyor |
+
+**Bilerek bırakılanlar:** Ctrl+C ya da Ctrl+D hata mesajıyla kapatıyor (yakalamak için derste olmayan hata türleri gerekir). Gizli kelime kodda yazılı. `audit_log.txt` dosyasının son satırları silinirse fark edilmiyor.
 
 ## Kendini test et
 

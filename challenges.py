@@ -89,8 +89,9 @@ def make_logins(state):
     logins.append(staff + "/SUCCESS")
     logins.append(forgetful + "/FAILED")
     logins = mix(logins)
-    logins.append(forgetful + "/SUCCESS")
-    logins.append(intruder + "/SUCCESS")
+    # The last two lines are both successful logins, in a random order.
+    for login in mix([forgetful + "/SUCCESS", intruder + "/SUCCESS"]):
+        logins.append(login)
 
     state.logins = logins
     state.intruder = intruder
@@ -163,14 +164,22 @@ def cipher(game):
     say("Type the safe word, a number from 1 to 25 to shift the letters back that far " +
         "(1 minute), or 'leave'.")
     while True:
-        answer = game.ask("Safe word: ").lower()
+        answer = game.ask("Safe word: ", []).lower()
         if answer == "leave":
             return "left"
         if answer.isdigit():
+            try:
+                shift = int(answer)
+            except ValueError:          # For example "²": isdigit() says yes, int() says no.
+                shift = 0
+            if shift < 1 or shift > 25:
+                print("Type a number from 1 to 25.")
+                continue
             state.spend(1)
             if game.check_limits():     # Time ran out.
                 return "left"
-            print("  " + caesar(message, -int(answer)))
+            # Moving forward by 26 - shift is the same as moving back by shift.
+            print("  " + caesar(message, 26 - shift))
             continue
         if answer != state.cipher_word.lower():
             print("The safe beeps twice. Wrong.")
@@ -205,9 +214,12 @@ def core_login(game):
     say("Type 'hash WORD' to see a word's hash (2 minutes), a word alone to log in with it, " +
         "or 'leave'.")
     while True:
-        answer = game.ask("core> ").lower()
+        answer = game.ask("core> ", []).lower()
         if answer == "leave":
             return "left"
+        if answer == "hash":
+            print("Type a word after hash, for example: hash winter")
+            continue
         if answer[:5] == "hash ":
             word = answer[5:]
             state.spend(2)

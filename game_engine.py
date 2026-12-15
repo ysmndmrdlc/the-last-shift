@@ -22,7 +22,7 @@ class Game:
 
     # ---- input
 
-    def ask(self, prompt, options=[]):
+    def ask(self, prompt, options):
         """Read cleaned input. The one-letter shortcuts work at every prompt."""
         while True:
             text = clean(input(prompt))
@@ -60,7 +60,7 @@ class Game:
             print(question)
             self.show_options(options)
             answer = self.ask("Enter a number (1-" + str(len(options)) + "): ", options)
-            print()
+            print("")
             if self.playing and self.ending != "":   # The player quit with "q".
                 return 0
             number = parse_choice(answer, len(options))
@@ -86,7 +86,7 @@ class Game:
         about = ITEMS[item][1]
         self.audit.write("ITEM_GAINED", "Item=" + name)
         print("+ " + name + ": " + about)
-        print()
+        print("")
 
     def run_challenge(self, name):
         """Run a challenge, log the result and charge for failing. Returns True if solved."""
@@ -174,7 +174,7 @@ class Game:
         left = TOTAL_MINUTES - state.minutes
         print(state.clock() + "   gates open in " + str(left // 60) + "h " + str(left % 60) +
               "m   health " + str(state.health))
-        print()
+        print("")
         if state.location not in state.visited:
             state.visited.append(state.location)
             say(scene["text"])
@@ -182,20 +182,21 @@ class Game:
         # Hide the choices that can only be done once and are already done.
         choices = []
         for choice in scene["choices"]:
-            if "once" in choice and self.has(choice["once"]):
-                continue
-            choices.append(choice)
+            once = choice.get("once", "")
+            if once == "" or not self.has(once):
+                choices.append(choice)
 
         # Show locked choices with what they need.
         labels = []
         for choice in choices:
             label = choice["text"]
-            if "needs" in choice and not self.has(choice["needs"]):
-                needs = choice["needs"]
-                if needs in ITEMS:
-                    label = label + " (Requires " + ITEMS[needs][0] + ")"
-                else:
-                    label = label + " (Requires " + LOCK_REASONS[needs] + ")"
+            needs = choice.get("needs", "")
+            if needs != "" and not self.has(needs):
+                # A flag has its own text in LOCK_REASONS. An item uses its name.
+                reason = LOCK_REASONS.get(needs, "")
+                if reason == "":
+                    reason = ITEMS[needs][0]
+                label = label + " (Requires " + reason + ")"
             labels.append(label)
 
         self.at_room_menu = True
@@ -205,7 +206,8 @@ class Game:
             return
 
         choice = choices[pick]
-        if "needs" in choice and not self.has(choice["needs"]):
+        needs = choice.get("needs", "")
+        if needs != "" and not self.has(needs):
             print("You can't do that yet.")
             return
         self.audit.write("CHOICE_MADE", "Scene=" + scene["name"] + " - Choice=" + choice["text"])
@@ -213,30 +215,32 @@ class Game:
 
     def do(self, choice):
         """Carry out everything a story choice describes."""
+        # A choice only has some of these keys. .get() gives "" or 0 for the
+        # ones it doesn't have.
         state = self.state
-        if "path" in choice:
+        if choice.get("path", "") != "":
             state.path = choice["path"]
-        if "minutes" in choice:
-            state.spend(choice["minutes"])
-        if "health" in choice:
-            state.change_health(choice["health"])
-        if "say" in choice:
+        state.spend(choice.get("minutes", 0))
+        state.change_health(choice.get("health", 0))
+        if choice.get("say", "") != "":
             say(choice["say"])
-        if "flag" in choice:
+        if choice.get("flag", "") != "":
             self.flag(choice["flag"])
-        if "give" in choice:
+        if choice.get("give", "") != "":
             self.give(choice["give"])
-        if "npc" in choice:
+        if choice.get("npc", "") != "":
             talk_to(choice["npc"], self)
             if self.ending != "":
                 return
-        if "challenge" in choice:
+        if choice.get("challenge", "") != "":
             if not self.run_challenge(choice["challenge"]):
                 return
-        if "ending" in choice:
+            if self.check_limits():     # Solved, but only after 06:00.
+                return
+        if choice.get("ending", "") != "":
             self.end(choice["ending"])
             return
-        if "goto" in choice:
+        if choice.get("goto", "") != "":
             state.location = choice["goto"]
 
     def play(self, state):
@@ -258,15 +262,17 @@ class Game:
         title(ENDINGS[ending][0])
         say(ENDINGS[ending][1])
         if ending in GOOD_ENDINGS:
-            for flag in EPILOGUE:
+            for flag, extra in EPILOGUE.items():
                 if flag in self.state.flags:
-                    say(EPILOGUE[flag])
+                    say(extra)
         found = 0
-        for name in ENDINGS:
+        total = 0
+        for name, ending_text in ENDINGS.items():
+            total = total + 1
             if self.audit.happened("GAME_END", "Ending=" + name):
                 found = found + 1
         print("Time " + self.state.clock() + "   Mistakes " + str(self.state.mistakes) +
-              "   Endings found " + str(found) + "/" + str(len(ENDINGS)))
+              "   Endings found " + str(found) + "/" + str(total))
 
     # ---- main menu
 
@@ -276,6 +282,9 @@ class Game:
         reason = result[1]
         if reason == "OK":
             self.audit.write("LOAD_ATTEMPT", "SUCCESS")
+            # Show the room's description again when the game continues.
+            if state.location in state.visited:
+                state.visited.remove(state.location)
             self.play(state)
         else:
             self.audit.write("LOAD_ATTEMPT", "FAIL - Reason=" + reason)

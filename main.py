@@ -6,8 +6,9 @@ from security import AuditLog
 
 def main():
     audit = AuditLog("audit_log.txt")
-    Game(audit).main_menu()
-    print()
+    game = Game(audit)
+    game.main_menu()
+    print("")
     print("Good night.")
 
 

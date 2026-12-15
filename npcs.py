@@ -76,6 +76,7 @@ def talk_okafor(game):
             state.spend(25)
         else:
             remove_item(state, "medkit")
+            game.audit.write("ITEM_USED", "Item=Medkit - SUCCESS")
     game.flag("okafor_saved")
     speak("Dr. Okafor", "Thank you. Listen. WARDEN isn't cruel. It thinks the dam is about to " +
           "fail, and if that were true, opening the gates would be right.\n\nSo someone is lying " +
@@ -97,7 +98,8 @@ def talk_rosa(game):
     if pick == 1:
         speak("Rosa Vega", "A big man went down there an hour ago. Our jacket, wrong boots. So, yes. " +
                            "Take the crowbar too.")
-        game.give("crowbar")
+        if "crowbar" not in game.state.inventory:
+            game.give("crowbar")
     if pick != 2:
         game.give("valve_wheel")
 
@@ -112,6 +114,9 @@ def talk_pike(game):
     if pick == 0:
         if game.run_challenge("fight_pike"):
             game.flag("pike_beaten")
+        elif game.ending == "":
+            say("You run back up the ladder.")
+            game.state.location = "turbine_hall"
     elif pick == 2:
         game.flag("pike_beaten")
         game.flag("pike_talked")
@@ -129,7 +134,7 @@ def talk_warden(game):
               "sum nine thousand times tonight, hoping to be wrong.")
         record = ("I keep a record of everyone here. It is in audit_log.txt. " +
                   f"Mistakes tonight: {state.mistakes}.")
-        if game.audit.happened("LOAD_ATTEMPT", "SAVE_TAMPERED"):
+        if game.audit.happened("LOAD_ATTEMPT", "Reason=SAVE_TAMPERED"):
             record = record + " And someone once tried to change the past by editing a save file. I noticed."
         speak("WARDEN", record)
 
@@ -159,7 +164,7 @@ def talk_warden(game):
     speak("WARDEN", "Your readings disagree with mine. One set was altered. Let us see whether you " +
                     "alter things. I am checking the hash on every line of your record.")
     edited_line = game.audit.find_edit()
-    if edited_line:
+    if edited_line > 0:
         speak("WARDEN", f"Line {edited_line} of audit_log.txt has been changed. I cannot take the " +
                         "word of someone who edits the record.")
         return

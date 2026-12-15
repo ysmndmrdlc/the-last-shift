@@ -2,7 +2,7 @@
 
 import hashlib
 import os
-from datetime import datetime
+import datetime
 
 # Mixed into every hash. Someone who edits a file without knowing this word
 # cannot make a matching hash.
@@ -15,10 +15,10 @@ def make_hash(text):
 
 
 def clean(text, limit=80):
-    """Remove line breaks and "|" from input, so it can't fake a log line."""
+    """Remove line breaks and "|" from input, so it can't break a log line."""
     result = ""
     for letter in text:
-        if letter != "\n" and letter != "\r" and letter != "|":
+        if letter != "\n" and letter != "|":
             result = result + letter
     return result.strip()[:limit]
 
@@ -63,7 +63,7 @@ class AuditLog:
         previous = ""
         if len(rows) > 0:
             previous = rows[-1][1]
-        time = str(datetime.now())[:19]  # e.g. 2026-12-15 16:48:02
+        time = str(datetime.datetime.now())[:19]  # e.g. 2026-12-15 16:48:02
         text = time + " - " + event
         if details != "":
             text = text + " - " + details
@@ -85,9 +85,16 @@ class AuditLog:
         return 0
 
     def happened(self, event, detail):
-        """True if this event and detail were ever logged."""
+        """True if this event, with this detail, was ever logged.
+
+        A line looks like: time - event - detail - detail
+        The event must be the second part exactly, so text that a player
+        typed (which is logged as INPUT_INVALID) can never count.
+        """
         for row in self.read():
-            text = row[0]
-            if (" - " + event) in text and detail in text:
-                return True
+            parts = row[0].split(" - ")
+            if len(parts) > 2 and parts[1] == event:
+                for part in parts[2:]:
+                    if part == detail:
+                        return True
         return False
