@@ -4,9 +4,14 @@ WIDTH = 70
 
 
 def say(text):
-    """Print a block of text and an empty line after it."""
-    print(text.strip())
-    print()
+    """Print each paragraph on one line, with an empty line after it.
+
+    The line breaks inside a paragraph are removed, so the screen can
+    wrap the text to its own width.
+    """
+    for paragraph in text.strip().split("\n\n"):
+        print(" ".join(paragraph.split()))
+        print()
 
 
 def title(text):
